@@ -1,0 +1,174 @@
+openapi: 3.1.0
+info:
+  title: fogon.dev waitlist API
+  version: 1.0.0
+  description: |
+    Waitlist signup for fogon.dev (spec: .fogon/specs/FOGO-14.md, stack: .fogon/adr/0001-stack.md).
+
+    Privacy rule: the signup response is identical whether or not the email
+    was already on the list, so the endpoint never reveals who signed up.
+
+    All error bodies use the `Error` schema. The API never echoes the submitted
+    email back in any response or log line.
+servers:
+  - url: http://localhost:8080
+    description: Local `docker compose up`
+tags:
+  - name: waitlist
+  - name: ops
+paths:
+  /api/waitlist:
+    post:
+      tags: [waitlist]
+      operationId: joinWaitlist
+      summary: Add an email to the waitlist
+      description: |
+        Trims and lowercases `email`, validates it, and stores it once.
+        Submitting an email that is already stored succeeds with the same
+        response and does not create a second row or change the stored `source`.
+        Rate limited per client IP (default 5 requests per 60 s, configurable).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WaitlistRequest'
+            examples:
+              hero:
+                value: { email: ' Ada@Example.com ', source: hero }
+      responses:
+        '200':
+          description: Accepted. Same body for new and already-registered emails.
+          headers:
+            RateLimit-Limit: { $ref: '#/components/headers/RateLimit-Limit' }
+            RateLimit-Remaining: { $ref: '#/components/headers/RateLimit-Remaining' }
+            RateLimit-Reset: { $ref: '#/components/headers/RateLimit-Reset' }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WaitlistAccepted'
+        '400':
+          description: |
+            Body is not valid JSON, misses `email`, has unknown fields, has a
+            `source` outside the allowed list, or `email` is not a valid address
+            after normalization.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                invalidEmail:
+                  value: { error: invalid_email, message: Please enter a valid email address. }
+                invalidBody:
+                  value: { error: invalid_request, message: Request body is invalid. }
+        '413':
+          description: Body larger than 1 KiB.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example: { error: payload_too_large, message: Request body is too large. }
+        '415':
+          description: Content-Type is not `application/json`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example: { error: unsupported_media_type, message: Content-Type must be application/json. }
+        '429':
+          description: Too many requests from this client IP in the current window.
+          headers:
+            Retry-After:
+              description: Seconds until the client may retry.
+              schema: { type: integer, minimum: 1 }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example: { error: rate_limited, message: Too many requests. Please try again later. }
+        '500':
+          description: Unexpected error (for example the database is unavailable). No internal details.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example: { error: internal, message: Something went wrong. Please try again later. }
+  /healthz:
+    get:
+      tags: [ops]
+      operationId: health
+      summary: Liveness and readiness for the compose healthcheck
+      description: Returns 200 only when the API can run `SELECT 1` on Postgres. Not rate limited.
+      responses:
+        '200':
+          description: Healthy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+              example: { status: ok }
+        '503':
+          description: Database not reachable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+              example: { status: unavailable }
+components:
+  headers:
+    RateLimit-Limit:
+      description: Requests allowed per window.
+      schema: { type: integer }
+    RateLimit-Remaining:
+      description: Requests left in the current window.
+      schema: { type: integer }
+    RateLimit-Reset:
+      description: Seconds until the window resets.
+      schema: { type: integer }
+  schemas:
+    WaitlistRequest:
+      type: object
+      additionalProperties: false
+      required: [email]
+      properties:
+        email:
+          type: string
+          minLength: 1
+          maxLength: 320
+          description: |
+            Raw input. The server trims surrounding whitespace and lowercases it,
+            then requires the result to be at most 254 characters and to match
+            the normalized email pattern in the spec (WHATWG HTML email rule plus
+            at least one dot in the domain).
+        source:
+          type: string
+          enum: [hero, footer]
+          default: hero
+          description: Page section the signup came from. New values are a minor contract version.
+    WaitlistAccepted:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status:
+          type: string
+          const: ok
+    Error:
+      type: object
+      additionalProperties: false
+      required: [error, message]
+      properties:
+        error:
+          type: string
+          enum: [invalid_request, invalid_email, payload_too_large, unsupported_media_type, rate_limited, internal]
+        message:
+          type: string
+          description: Human-readable, safe to show to the visitor.
+    Health:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [ok, unavailable]

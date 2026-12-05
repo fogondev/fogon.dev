@@ -1,0 +1,40 @@
+---
+import FlameMark from '../components/FlameMark.astro';
+import WaitlistForm from '../components/WaitlistForm.astro';
+import Base from '../layouts/Base.astro';
+---
+
+<Base
+  title="Fogón — an open source software kitchen"
+  description="A brigade of AI agents that turns an issue into a reviewed pull request. Join the waitlist."
+>
+  <header class="site-header">
+    <div class="container header-row">
+      <a class="logo" href="/" aria-label="Fogón, home">
+        <FlameMark />
+        <span>Fogón</span>
+      </a>
+      <nav class="nav" aria-label="Main">
+        <a href="/devlog">Devlog</a>
+        <a href="https://github.com/fogondev">GitHub</a>
+        <a class="btn btn-small" href="#waitlist">
+          Join the waitlist
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section id="waitlist" class="hero">
+      <div class="container hero-inner">
+        <h1>Fogón</h1>
+        <p class="tagline">An open source software kitchen.</p>
+        <p class="subhead">
+          A brigade of AI agents — Chief of Staff, Architect, Developer, DevOps and CISO — that turns an issue
+          into a reviewed pull request. Join the waitlist to hear when it opens.
+        </p>
+        <WaitlistForm source="hero" />
+      </div>
+    </section>
+  </main>
+</Base>

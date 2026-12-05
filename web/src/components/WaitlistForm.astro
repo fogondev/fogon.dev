@@ -1,0 +1,42 @@
+---
+import { API_URL } from '../config';
+import type { WaitlistSource } from '../lib/waitlist';
+
+interface Props {
+  source: WaitlistSource;
+}
+
+const { source } = Astro.props;
+const emailId = `waitlist-email-${source}`;
+const errorId = `waitlist-error-${source}`;
+---
+
+<form
+  class="waitlist-form"
+  method="post"
+  action="#waitlist"
+  data-waitlist
+  data-source={source}
+  data-api-url={API_URL}
+>
+  <label for={emailId}>Email</label>
+  <div class="waitlist-row">
+    <input
+      id={emailId}
+      type="email"
+      name="email"
+      autocomplete="email"
+      placeholder="you@example.com"
+      required
+      maxlength="320"
+    />
+    <button type="submit" class="btn" disabled>
+      Join the waitlist
+    </button>
+  </div>
+  <p id={errorId} class="form-error" data-error aria-live="polite" hidden></p>
+</form>
+
+<script>
+  import '../scripts/waitlist-form';
+</script>
