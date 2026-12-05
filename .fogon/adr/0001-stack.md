@@ -1,7 +1,7 @@
 # 0001 — Stack for fogon.dev
 
-- Status: **proposed** — awaiting the human's choice (D39)
-- Date: 2026-12-05 (reworked after Andrew's note on FOGO-14)
+- Status: **accepted**. Option B chosen by Andrew on 2026-12-05 (D39, FOGO-14).
+- Date: 2026-12-05 (proposed and accepted)
 - Author: Architect
 - Decider: Andrew
 
@@ -126,12 +126,29 @@ I advise against C, because it conflicts with S4 and puts more hand-written secu
 
 ## Decision
 
-_Pending. To be filled with the option the human chooses._
+**Option B: Astro web + Fastify API.** Andrew chose it on 2026-12-05.
+
+| Concern | Choice |
+| --- | --- |
+| Runtime | Node.js 24 LTS, TypeScript (strict), ES modules |
+| Package manager | npm, with one `package-lock.json` per service (`api/`, `web/`) and no workspace tooling |
+| API | Fastify 5. Requests are validated with Fastify's JSON schema. Rate limiting uses `@fastify/rate-limit` and CORS uses `@fastify/cors` |
+| Database | PostgreSQL 18 with the `pg` driver. SQL migrations use `node-pg-migrate` and the API applies them at startup, before it listens |
+| Web | Astro (latest stable) with `@astrojs/node` in standalone mode and server output. Plain CSS, with open-licensed fonts served from the site itself |
+| Browser → API | Cross-origin. The page posts to `PUBLIC_API_URL`, and the API allows only `WEB_ORIGIN`. There is no reverse proxy, and the rate limit keys on the TCP peer address |
+| Tests | Vitest for unit and integration tests, with integration tests against a real Postgres. Playwright for E2E against `docker compose up` |
+| Lint and format | ESLint (typescript-eslint and the Astro plugin) and Prettier |
+| Containers | Multi-stage Dockerfiles that run as a non-root user on a slim Node 24 image pinned by digest. `compose.yaml` defines `db`, `api` and `web` with healthchecks |
+| Layout | `api/`, `web/`, `e2e/`, `compose.yaml`, `.env.example` |
+
+**Approved production dependencies:** `astro`, `@astrojs/node`, `fastify`, `@fastify/rate-limit`, `@fastify/cors`, `pg`, `node-pg-migrate`. Any other runtime dependency needs the human's approval before it is added. Ask through the Chief of Staff. Development-only tools don't need approval.
 
 ## Consequences
 
-To be completed with the decision. These hold whichever option is chosen:
-
-- Node 24, TypeScript, Fastify, `pg`, `node-pg-migrate` and Postgres 18 make up the API and database side, and the developer and DevOps command policies already include `node`, `npm` and `npx`.
+- The strict CSP (`script-src 'self'`, no `'unsafe-inline'`) and the rate limit keyed on the peer address apply as the CISO approved them.
+- The API owns CORS (spec AC9). If a reverse proxy is added later (production deploy, Phase 2 or later), the API must trust exactly that proxy (`TRUST_PROXY`), and that change needs its own ADR.
+- Rate-limit state is kept in memory for each process and resets on restart. This is accepted for a single local instance.
+- If the site later becomes app-like (accounts, dashboards), revisit the web framework in a new ADR.
+- Node 24, TypeScript, Fastify, `pg`, `node-pg-migrate` and Postgres 18 make up the API and database side. The developer and DevOps command policies already include `node`, `npm` and `npx`.
 - Changing the web framework after the devlog is built means rewriting the `web` service, so the choice is hard to reverse.
 - Library versions are pinned in the lockfiles by the Developer. Base images are pinned by digest (CISO N7).

@@ -1,9 +1,9 @@
 # FOGO-14 — Waitlist signup
 
 - Scope: `.fogon/scope.md` S1 (header and hero only), S2, S4, S5
-- Stack: `.fogon/adr/0001-stack.md` (**proposed**, awaiting the human's choice)
+- Stack: `.fogon/adr/0001-stack.md` (**accepted**: option B, Astro + Fastify)
 - Contract: `.fogon/contracts/waitlist.yaml` (v1.0.0)
-- Status: **on hold until ADR 0001 is accepted.** The CISO approved the design (`.fogon/reviews/FOGO-14-design.md`) and the findings still apply. The web-tier details below are written for ADR option B (Astro). If another option is chosen, the sections marked _(stack-dependent)_ are rewritten before handoff.
+- Status: ready for design review. The earlier design review (`.fogon/reviews/FOGO-14-design.md`) approved this same Astro design, and its findings still apply.
 
 ## Problem
 
@@ -26,7 +26,7 @@ Other landing sections (brigade thread, Why Fogón, recipe, devlog, FAQ, closing
 
 ### Web — landing (`/`)
 
-_(stack-dependent)_ The page is rendered on the server by the web framework from ADR 0001. It can be read without JavaScript, but the form needs JavaScript in Phase 1 (see Form below).
+Astro renders the page on the server (ADR 0001). It can be read without JavaScript, but the form needs JavaScript in Phase 1 (see Form below).
 
 **Header**
 - Logo: a flame mark plus the word "Fogón", linking to `/`. The mark is an original SVG made for this project.
@@ -95,29 +95,21 @@ Fastify's JSON logger at `info`. Log method, route, status and duration. **Never
 | `RATE_LIMIT_MAX` | `5` | Requests per window per IP |
 | `RATE_LIMIT_WINDOW_MS` | `60000` | |
 
-Web _(stack-dependent)_: `PUBLIC_API_URL` (default `http://localhost:8080`), plus `PORT` and `HOST` for the web server (`4321`, `0.0.0.0` inside the container).
+Web: `PUBLIC_API_URL` (default `http://localhost:8080`), plus `PORT` and `HOST` for the Astro Node server (`4321`, and `0.0.0.0` inside the container).
 
-### New production dependencies (approval requested with ADR 0001)
+### Production dependencies (approved by Andrew, 2026-12-05)
 
-These are runtime dependencies only. Development tools (TypeScript, ESLint, Prettier, Vitest, Playwright, type packages) are excluded.
+These are the only runtime dependencies allowed. Adding any other needs the human's approval through the Chief of Staff first. Development tools (TypeScript, ESLint, Prettier, Vitest, Playwright, type packages) don't need approval.
 
-**Shared by every option (API and database):**
-
-| Package | Why |
-| --- | --- |
-| `fastify` | HTTP framework for the API, with built-in JSON-schema validation and body limits |
-| `@fastify/rate-limit` | Per-IP rate limit on `POST /api/waitlist` (S2) |
-| `@fastify/cors` | Exact-origin CORS (options A with a cross-origin call, and B) |
-| `pg` | PostgreSQL driver with parameterized queries |
-| `node-pg-migrate` | SQL migrations, run at API startup (S4) |
-
-**Web tier, depending on the option chosen:**
-
-| Option | Packages | Why |
+| Package | Service | Why |
 | --- | --- | --- |
-| A: Next.js + Fastify | `next`, `react`, `react-dom` | Web framework and its React runtime |
-| B: Astro + Fastify | `astro`, `@astrojs/node` | Web framework and its Node server adapter |
-| C: Next.js full stack | `next`, `react`, `react-dom`, `zod`, `rate-limiter-flexible` (replace the Fastify packages) | Framework, plus validation and rate limiting that route handlers lack |
+| `astro` | web | Server-rendered pages that ship almost no JavaScript |
+| `@astrojs/node` | web | Standalone Node server for the `web` container |
+| `fastify` | api | HTTP framework, with built-in JSON-schema validation and body limits |
+| `@fastify/rate-limit` | api | Per-IP rate limit on `POST /api/waitlist` (S2) |
+| `@fastify/cors` | api | Exact-origin CORS for the `web` origin |
+| `pg` | api | PostgreSQL driver with parameterized queries |
+| `node-pg-migrate` | api | SQL migrations, run at API startup (S4) |
 
 Base images: `node:24` slim and `postgres:18`, pinned by digest (CISO N7).
 
