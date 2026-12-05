@@ -67,6 +67,17 @@ None.
 - **N8 — `PUBLIC_API_URL` is a build-time value in Astro.** `PUBLIC_*` variables are inlined when the page is built. The CSP `connect-src` must use the same value as the bundled client, or the form breaks (or someone "fixes" it by loosening the CSP). **Fix:** take both from one source at build time, or render the API URL server-side into a `data-` attribute and build the CSP from the same runtime config. Do not widen `connect-src` to `*`.
 - **N9 — Privacy before going public (for the human, not this feature).** Before fogon.dev collects real emails publicly, it needs a privacy notice near the form, a deletion/unsubscribe path, a retention rule, and bot protection (CAPTCHA or proof-of-work). The rate limit must also key correctly behind the production proxy (ADR 0001 already notes this). Track this outside Phase 1.
 
+## Re-review after the ADR 0001 rework (commit `b969f2a`)
+
+The Architect reworked ADR 0001 into a proposal with three options, as Andrew asked (D39). Andrew then chose option B, and the ADR was accepted. I compared the spec, contract and ADR between `65a57d2` and `b969f2a`. What changed:
+
+- **Stack:** unchanged from the design reviewed above. Astro web and Fastify API stay cross-origin with exact-origin CORS. The rate limit keys on the peer address with `trustProxy: false`, and the CSP is still `script-src 'self'` with no nonce and no `'unsafe-inline'`. The threat model above applies without changes.
+- **Production dependency allowlist (new):** `astro`, `@astrojs/node`, `fastify`, `@fastify/rate-limit`, `@fastify/cors`, `pg`, `node-pg-migrate`. Any other runtime dependency needs the human's approval. This strengthens T13 (supply chain). At `security_review` I will check that each `package.json` `dependencies` block holds only these packages; everything else must be under `devDependencies`. A dev tool must not slip into the runtime image. The final image installs production dependencies only (`npm ci --omit=dev`).
+- **Base images** are pinned by digest (N7), and N1–N4, N6 and N7 are now implementation requirements in the spec's Handoff notes. That covers what this review asked for.
+- **Contract** `waitlist.yaml` is unchanged (v1.0.0).
+
+Result of the re-review: **approved**, still with no blocking findings. N1–N9 stand as written.
+
 ## Notes for `security_review`
 
 I will specifically check:
