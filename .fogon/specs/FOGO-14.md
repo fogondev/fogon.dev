@@ -1,9 +1,9 @@
 # FOGO-14 — Waitlist signup
 
 - Scope: `.fogon/scope.md` S1 (header and hero only), S2, S4, S5
-- Stack: `.fogon/adr/0001-stack.md`
+- Stack: `.fogon/adr/0001-stack.md` (**proposed**, awaiting the human's choice)
 - Contract: `.fogon/contracts/waitlist.yaml` (v1.0.0)
-- Status: proposed, pending CISO design review
+- Status: **on hold until ADR 0001 is accepted.** The CISO approved the design (`.fogon/reviews/FOGO-14-design.md`) and the findings still apply. The web-tier details below are written for ADR option B (Astro). If another option is chosen, the sections marked _(stack-dependent)_ are rewritten before handoff.
 
 ## Problem
 
@@ -26,7 +26,7 @@ Other landing sections (brigade thread, Why Fogón, recipe, devlog, FAQ, closing
 
 ### Web — landing (`/`)
 
-Server-rendered by Astro. Works without JavaScript for reading; the form needs JavaScript in Phase 1 (see Form below).
+_(stack-dependent)_ The page is rendered on the server by the web framework from ADR 0001. It can be read without JavaScript, but the form needs JavaScript in Phase 1 (see Form below).
 
 **Header**
 - Logo: a flame mark plus the word "Fogón", linking to `/`. The mark is an original SVG made for this project.
@@ -95,7 +95,31 @@ Fastify's JSON logger at `info`. Log method, route, status and duration. **Never
 | `RATE_LIMIT_MAX` | `5` | Requests per window per IP |
 | `RATE_LIMIT_WINDOW_MS` | `60000` | |
 
-Web: `PUBLIC_API_URL` (default `http://localhost:8080`), `PORT`/`HOST` for the Astro node server (`4321`, `0.0.0.0`).
+Web _(stack-dependent)_: `PUBLIC_API_URL` (default `http://localhost:8080`), plus `PORT` and `HOST` for the web server (`4321`, `0.0.0.0` inside the container).
+
+### New production dependencies (approval requested with ADR 0001)
+
+These are runtime dependencies only. Development tools (TypeScript, ESLint, Prettier, Vitest, Playwright, type packages) are excluded.
+
+**Shared by every option (API and database):**
+
+| Package | Why |
+| --- | --- |
+| `fastify` | HTTP framework for the API, with built-in JSON-schema validation and body limits |
+| `@fastify/rate-limit` | Per-IP rate limit on `POST /api/waitlist` (S2) |
+| `@fastify/cors` | Exact-origin CORS (options A with a cross-origin call, and B) |
+| `pg` | PostgreSQL driver with parameterized queries |
+| `node-pg-migrate` | SQL migrations, run at API startup (S4) |
+
+**Web tier, depending on the option chosen:**
+
+| Option | Packages | Why |
+| --- | --- | --- |
+| A: Next.js + Fastify | `next`, `react`, `react-dom` | Web framework and its React runtime |
+| B: Astro + Fastify | `astro`, `@astrojs/node` | Web framework and its Node server adapter |
+| C: Next.js full stack | `next`, `react`, `react-dom`, `zod`, `rate-limiter-flexible` (replace the Fastify packages) | Framework, plus validation and rate limiting that route handlers lack |
+
+Base images: `node:24` slim and `postgres:18`, pinned by digest (CISO N7).
 
 ## Data model
 
@@ -187,6 +211,8 @@ Each line maps to at least one test (U = unit, I = integration, E = E2E).
 - **Static/CI (DevOps):** ESLint + Prettier, `tsc --noEmit`, gitleaks, semgrep, trivy fs + image scans (AC15).
 
 ## Handoff notes
+
+- The CISO design findings N1–N4 and N6–N7 (`.fogon/reviews/FOGO-14-design.md`) are implementation requirements for whichever stack is chosen.
 
 - One developer task in one repo: web, API and compose are verified end to end by the same E2E, so this is not split into sub-issues (follows the step instructions and the "slice by behavior" rule).
 - DevOps adds the lint/test/E2E CI jobs next to `.github/workflows/security.yml` during `integration`.
