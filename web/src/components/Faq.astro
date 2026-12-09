@@ -1,0 +1,44 @@
+---
+const items = [
+  {
+    q: 'Is Fogón open source?',
+    a: 'Yes. The code is on GitHub (github.com/fogondev) under the MIT or Apache 2.0 license, your choice.',
+  },
+  {
+    q: 'What does Fogón do?',
+    a: 'It runs a brigade of AI agents, Chief of Staff, Architect, Developer, DevOps, QA and CISO, that turns a product definition into reviewed pull requests. A human always makes the final review and merge.',
+  },
+  {
+    q: 'Which AI providers does it support?',
+    a: 'Claude Code today. More providers come later.',
+  },
+  {
+    q: 'Where does it run?',
+    a: 'On your own machine. Each agent works in an isolated sandbox, and your code stays with you.',
+  },
+  {
+    q: 'Is it free?',
+    a: 'The local version is free and complete.',
+  },
+  {
+    q: 'Can I use it today?',
+    a: 'Not yet: Fogón is in early development. Join the waitlist to hear when it is ready.',
+  },
+];
+---
+
+<section id="faq" class="faq" aria-labelledby="faq-title">
+  <div class="container">
+    <h2 id="faq-title">FAQ</h2>
+    <div class="faq-list">
+      {items.map((item) => (
+        <details class="faq-item">
+          <summary>{item.q}</summary>
+          <div class="faq-answer">
+            <p>{item.a}</p>
+          </div>
+        </details>
+      ))}
+    </div>
+  </div>
+</section>
