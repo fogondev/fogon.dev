@@ -92,3 +92,100 @@ test('N3: the form posts (not GETs) when submitted without JavaScript', async ({
   await expect(page.getByRole('button', { name: 'Join the waitlist' })).toBeDisabled();
   await context.close();
 });
+
+const faqItems = [
+  {
+    q: 'Is Fogón open source?',
+    a: 'Yes. The code is on GitHub (github.com/fogondev) under the MIT or Apache 2.0 license, your choice.',
+  },
+  {
+    q: 'What does Fogón do?',
+    a: 'It runs a brigade of AI agents, Chief of Staff, Architect, Developer, DevOps, QA and CISO, that turns a product definition into reviewed pull requests. A human always makes the final review and merge.',
+  },
+  { q: 'Which AI providers does it support?', a: 'Claude Code today. More providers come later.' },
+  {
+    q: 'Where does it run?',
+    a: 'On your own machine. Each agent works in an isolated sandbox, and your code stays with you.',
+  },
+  { q: 'Is it free?', a: 'The local version is free and complete.' },
+  {
+    q: 'Can I use it today?',
+    a: 'Not yet: Fogón is in early development. Join the waitlist to hear when it is ready.',
+  },
+] as const;
+
+test('FAQ AC1: a FAQ region with an h2 sits in main after the hero', async ({ page }) => {
+  await page.goto('/');
+  const faq = page.getByRole('region', { name: 'FAQ' });
+  await expect(faq.getByRole('heading', { level: 2, name: 'FAQ', exact: true })).toBeVisible();
+  await expect(page.locator('main > #faq')).toHaveCount(1);
+  const after = await page.evaluate(() => {
+    const hero = document.querySelector('#waitlist');
+    const faqEl = document.querySelector('#faq');
+    return !!hero && !!faqEl && !!(hero.compareDocumentPosition(faqEl) & Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+  expect(after).toBe(true);
+});
+
+test('FAQ AC2: six questions, exact text, in order', async ({ page }) => {
+  await page.goto('/');
+  const texts = await page.locator('#faq summary').allTextContents();
+  expect(texts.map((t) => t.trim())).toEqual(faqItems.map((i) => i.q));
+});
+
+test('FAQ AC3: all answers are hidden by default', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('#faq details[open]')).toHaveCount(0);
+  for (const item of faqItems) await expect(page.getByText(item.a, { exact: true })).toBeHidden();
+});
+
+test('FAQ AC4: opening a question shows its own answer', async ({ page }) => {
+  await page.goto('/');
+  for (const [i, item] of faqItems.entries()) {
+    await page.locator('#faq summary').nth(i).click();
+    await expect(page.getByText(item.a, { exact: true })).toBeVisible();
+    const next = faqItems[i + 1];
+    if (next) await expect(page.getByText(next.a, { exact: true })).toBeHidden();
+  }
+});
+
+test('FAQ AC5: keyboard toggles and Tab reaches the first question', async ({ page }) => {
+  await page.goto('/');
+  const faq = page.getByRole('region', { name: 'FAQ' });
+  const submit = page.getByRole('button', { name: 'Join the waitlist' });
+  await expect(submit).toBeEnabled();
+  await submit.focus();
+  await page.keyboard.press('Tab');
+  // Playwright has no implicit ARIA role for <summary>, so locate it by element and text.
+  await expect(faq.locator('summary', { hasText: faqItems[0].q })).toBeFocused();
+  for (const item of [faqItems[0], faqItems[5]]) {
+    await faq.locator('summary', { hasText: item.q }).focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByText(item.a, { exact: true })).toBeVisible();
+    await page.keyboard.press('Space');
+    await expect(page.getByText(item.a, { exact: true })).toBeHidden();
+  }
+});
+
+test('FAQ AC6: works without JavaScript', async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  await page.goto('/');
+  await expect(page.getByRole('region', { name: 'FAQ' })).toBeVisible();
+  await page.locator('#faq summary').first().click();
+  await expect(page.getByText(faqItems[0].a, { exact: true })).toBeVisible();
+  await context.close();
+});
+
+test('FAQ AC7: the FAQ markup has no scripts, inline styles or handlers', async ({ page }) => {
+  await page.goto('/');
+  const html = await page.locator('#faq').innerHTML();
+  expect(html).not.toMatch(/<script|\sstyle=|\son[a-z]+=/i);
+});
+
+test('FAQ AC10: no horizontal scroll at 375px', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto('/');
+  const width = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(width).toBeLessThanOrEqual(375);
+});
