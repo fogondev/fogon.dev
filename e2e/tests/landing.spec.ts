@@ -112,6 +112,10 @@ const faqItems = [
     q: 'Can I use it today?',
     a: 'Not yet: Fogón is in early development. Join the waitlist to hear when it is ready.',
   },
+  {
+    q: 'How do I follow progress?',
+    a: 'Read the devlog and star fogondev/fogon on GitHub; every release is announced there.',
+  },
 ] as const;
 
 test('FAQ AC1: a FAQ region with an h2 sits in main after the hero', async ({ page }) => {
@@ -127,7 +131,7 @@ test('FAQ AC1: a FAQ region with an h2 sits in main after the hero', async ({ pa
   expect(after).toBe(true);
 });
 
-test('FAQ AC2: six questions, exact text, in order', async ({ page }) => {
+test('FAQ AC2: seven questions, exact text, in order', async ({ page }) => {
   await page.goto('/');
   const texts = await page.locator('#faq summary').allTextContents();
   expect(texts.map((t) => t.trim())).toEqual(faqItems.map((i) => i.q));
