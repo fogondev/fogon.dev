@@ -1,13 +1,11 @@
 # The Fogón project of this repository (D94): what `fogon project add <folder>` and the app read.
+# Harness v2 (D98): one agent per project, built from an agent profile of factory.yaml.
 schema: 1
 name: fogon-dev
-integration_gate: ci
 base_branch: master
 repos:
   - url: https://github.com/fogondev/fogon.dev
     home: true
-team:
-  - chief-of-staff
-  - developer
-  - qa
-  - ci-gate
+done_criteria:
+  - CI is green
+  - the change is covered by tests
