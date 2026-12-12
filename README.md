@@ -29,3 +29,4 @@ npm --prefix web ci && npm --prefix web run lint && npm --prefix web run typeche
 # e2e (stack must be up; first run: npx playwright install chromium)
 npm --prefix e2e ci && npm --prefix e2e run lint && npm --prefix e2e test
 ```
+Cutover to the Fogon orchestrator verified on 2026-12-11.
