@@ -9,6 +9,8 @@ This site is built by Fogón's own agent brigade (Chief of Staff, Architect, Dev
 
 Stack: [ADR 0001](.fogon/adr/0001-stack.md) (Fastify API, Astro web, Postgres).
 
+The download page (`/download`) reads `web/src/release.ts`; update that file at each release.
+
 ## Run locally
 
 ```sh
