@@ -1,0 +1,130 @@
+---
+import FlameMark from '../components/FlameMark.astro';
+import Base from '../layouts/Base.astro';
+import { checksums, cliArchives, dmg, releaseDate, releaseUrl, stage, version } from '../release';
+---
+
+<Base
+  title={`Download Fogón ${version}`}
+  description={`Download Fogón ${version} (${stage}) for macOS, or install the command line on macOS and Linux.`}
+>
+  <header class="site-header">
+    <div class="container header-row">
+      <a class="logo" href="/" aria-label="Fogón, home">
+        <FlameMark />
+        <span>Fogón</span>
+      </a>
+      <nav class="nav" aria-label="Main">
+        <a href="/devlog">Devlog</a>
+        <a href="https://github.com/fogondev">GitHub</a>
+        <a href="/download" aria-current="page">
+          Download
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="download">
+    <div class="container download-inner">
+      <section aria-labelledby="download-title">
+        <h1 id="download-title" class="download-title">
+          Download Fogón
+        </h1>
+        <p class="download-version">
+          <span>{version}</span>
+          <span class="badge">{stage}</span>
+          <time datetime={releaseDate}>{releaseDate}</time>
+        </p>
+        <p>
+          This is an alpha: an early release for testers. Things change between versions, and stored data or
+          settings may need a reset. The app is not notarized by Apple yet.{' '}
+          <a href={releaseUrl()}>Read the release notes</a>.
+        </p>
+      </section>
+
+      <section aria-labelledby="requirements">
+        <h2 id="requirements">Requirements</h2>
+        <ul>
+          <li>A Mac (Apple silicon or Intel) for the app.</li>
+          <li>
+            Docker Sandboxes (<code>sbx</code>): the first run of the app checks it and links to it.
+          </li>
+          <li>
+            A Claude subscription (the app asks for the output of <code>claude setup-token</code>) or an
+            Anthropic API key.
+          </li>
+          <li>A GitHub account (the app shows a sign-in code).</li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="macos-app">
+        <h2 id="macos-app">macOS app</h2>
+        <p>
+          <a class="btn" href={dmg.url}>
+            Download Fogón for macOS (.dmg)
+          </a>
+        </p>
+        <p class="note">Apple silicon and Intel, one universal file: {dmg.file}</p>
+        <ol>
+          <li>
+            Open the <code>.dmg</code> and drag Fogón to Applications.
+          </li>
+          <li>
+            The first time, macOS blocks the app because it is not notarized yet. Open System Settings ›
+            Privacy &amp; Security, scroll to the message about Fogon and click “Open Anyway”, then confirm.
+            You only do this once.
+          </li>
+          <li>The first run sets up the local kitchen and checks the tools.</li>
+          <li>
+            To use the command line from Terminal: Settings › General › Tools › Command line tools › Install.
+          </li>
+        </ol>
+      </section>
+
+      <section aria-labelledby="command-line">
+        <h2 id="command-line">Command line only (macOS and Linux)</h2>
+        <pre class="code"><code>brew install fogondev/tap/fogon</code></pre>
+        <p>Or download an archive:</p>
+        <table class="archives">
+          <caption class="visually-hidden">Command line archives</caption>
+          <thead>
+            <tr>
+              <th scope="col">Platform</th>
+              <th scope="col">File</th>
+            </tr>
+          </thead>
+          <tbody>
+            {cliArchives.map((a) => (
+              <tr>
+                <th scope="row">{a.label}</th>
+                <td>
+                  <a href={a.url}>{a.file}</a>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <h3>Check a download</h3>
+        <p>
+          Put the file next to <a href={checksums.url}>{checksums.file}</a> and run:
+        </p>
+        <p class="note">macOS</p>
+        <pre class="code"><code>shasum -a 256 -c SHA256SUMS --ignore-missing</code></pre>
+        <p class="note">Linux</p>
+        <pre class="code"><code>sha256sum -c SHA256SUMS --ignore-missing</code></pre>
+      </section>
+
+      <section aria-labelledby="updating">
+        <h2 id="updating">Updating</h2>
+        <ul>
+          <li>
+            Command line: <code>brew upgrade fogon</code>
+          </li>
+          <li>
+            App: download the new <code>.dmg</code> and replace the app. There are no automatic updates yet.
+          </li>
+        </ul>
+      </section>
+    </div>
+  </main>
+</Base>
